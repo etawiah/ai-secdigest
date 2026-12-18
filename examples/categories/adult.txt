@@ -1,0 +1,2 @@
+# SYNTHETIC example (adblock format ok)
+||adult-site.example^

@@ -1,0 +1,2 @@
+# SYNTHETIC example (hosts format ok)
+0.0.0.0 phish.example

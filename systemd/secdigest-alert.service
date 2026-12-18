@@ -1,0 +1,28 @@
+[Unit]
+Description=secdigest HIGH alert check (report-only)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=secdigest
+Group=secdigest
+Environment=PYTHONPATH=/opt/secdigest
+ExecStart=/usr/bin/python3 -m secdigest alert -c /etc/secdigest/config.toml
+StateDirectory=secdigest
+TimeoutStartSec=120
+# Digest and alert share state_dir/secdigest.lock and skip if the other is running.
+MemoryMax=512M
+MemoryHigh=400M
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+LockPersonality=yes
+ReadWritePaths=/var/lib/secdigest

@@ -1,0 +1,5 @@
+# Alternative to systemd timers (cronie supports CRON_TZ). Install as /etc/cron.d/secdigest.
+CRON_TZ=UTC
+PYTHONPATH=/opt/secdigest
+0 6 * * *   secdigest /usr/bin/python3 -m secdigest digest -c /etc/secdigest/config.toml >>/var/log/secdigest.log 2>&1
+*/5 * * * * secdigest /usr/bin/python3 -m secdigest alert  -c /etc/secdigest/config.toml >>/var/log/secdigest.log 2>&1

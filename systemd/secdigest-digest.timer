@@ -1,0 +1,11 @@
+[Unit]
+Description=secdigest daily digest at 06:00 UTC
+
+[Timer]
+# Requires systemd >= 245 for an explicit timezone suffix; adjust to your preferred schedule.
+OnCalendar=*-*-* 06:00:00 UTC
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

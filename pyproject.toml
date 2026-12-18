@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-secdigest"
+version = "1.0.4"
+description = "Low-memory, report-only pfSense, Suricata, and Pi-hole security digest with local Ollama validation"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+geoip = ["maxminddb>=2.5.0"]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+secdigest = "secdigest.cli:main"
+
+[tool.setuptools]
+packages = ["secdigest"]

@@ -1,0 +1,119 @@
+# ai-secdigest example configuration.
+# Report-only: nothing in this tool blocks, bans, or modifies firewall/DNS settings.
+
+[general]
+timezone = "UTC"                   # display timezone; adjust to your local IANA zone if desired
+log_timezone = "UTC"               # timezone of BSD-style syslog lines without an explicit offset
+window_hours = 24
+max_events_per_source = 50000000   # hard line cap per log source
+state_dir = "/var/lib/secdigest"
+top_n = 10
+max_aggregate_chars = 14000        # hard cap on the compact JSON summary sent to Ollama
+
+[aggregate]
+max_items_per_section = 10
+max_counter_keys = 5000
+max_evidence_items = 8
+max_seen_external = 32768
+
+[inputs]
+# Globs and rotated .gz files are supported. Missing inputs are reported, not fatal.
+# Set max_file_age_hours (e.g. 26 for a 24h digest) to skip stale rotated archives by mtime.
+max_file_age_hours = 26
+filterlog    = ["/var/log/secdigest-in/pfsense/filter.log*"]
+suricata_eve = ["/var/log/secdigest-in/suricata/*/eve.json*"]
+pihole_log   = ["/var/log/secdigest-in/pihole/pihole.log*"]
+pihole_ftl_db = ""                                                  # optional read-only copy of pihole-FTL.db
+pihole_blocked_status = [1, 4, 5, 6, 7, 8, 9, 10, 11, 15, 16, 18]   # Pi-hole FTL status codes treated as blocked
+
+[segments.trusted]
+subnets = ["10.20.10.0/24"]
+interfaces = ["eth1"]
+
+[segments.iot]
+subnets = ["10.20.20.0/24"]
+interfaces = ["eth1.20"]
+
+[segments.restricted]
+subnets = ["10.20.30.0/24"]
+interfaces = ["eth1.30"]
+
+[allowlist]
+# Hosts/domains never suggested for blocking (gateway, DNS resolvers, core servers).
+ips = ["10.20.10.1", "10.20.10.2"]
+cidrs = []
+domains = []
+
+[detectors.scan]
+enabled = true
+source_segments = ["restricted", "iot"]
+window_minutes = 10
+distinct_hosts_threshold = 12      # distinct internal hosts within window -> HIGH
+distinct_ports_threshold = 20      # distinct internal dst ports within window -> HIGH
+denied_internal_threshold = 10     # firewall-denied internal connections -> MEDIUM (digest)
+ignore_dst = ["10.20.10.1", "10.20.10.2"]
+ignore_dst_ports = [53, 67, 68, 123, 137, 138, 1900, 5353]
+max_events_per_source = 4096
+max_sources = 2048
+max_unique_dsts = 4096
+
+[detectors.iot_baseline]
+enabled = true
+segments = ["iot"]
+learning_days = 7
+max_new_items_per_device = 10
+max_dsts_per_device = 3000
+max_devices = 1024
+volume_multiplier = 4.0
+volume_min_bytes = 200000000
+volume_min_history_days = 5
+geoip_country_mmdb = ""            # optional local GeoLite2-Country.mmdb (requires python3-maxminddb)
+geoip_asn_mmdb = ""                # optional local GeoLite2-ASN.mmdb
+
+[detectors.segment_alerts]
+enabled = true
+segments = ["restricted", "iot"]
+high_severity_max = 1              # Suricata severity 1 -> HIGH
+high_category_regex = '(?i)(malware|trojan|command and control|\bcnc\b|\bc2\b|ransomware|exploit kit)'
+
+[detectors.policy_dns]
+enabled = true
+segments = ["restricted"]
+high_categories = []               # e.g. ["malware"] to alert immediately; default digest-only
+max_samples = 5
+max_groups = 4096
+[detectors.policy_dns.categories]
+malware   = "/etc/secdigest/categories/malware.txt"
+phishing  = "/etc/secdigest/categories/phishing.txt"
+adult     = "/etc/secdigest/categories/adult.txt"
+vpn_proxy = "/etc/secdigest/categories/vpn_proxy.txt"
+
+[alert_mode]
+lookback_minutes = 15
+max_per_hour = 5
+cooldown_minutes = 360
+
+[ollama]
+enabled = true
+url = "http://127.0.0.1:11434"     # local/LAN Ollama only; public IP literals are refused
+model = "qwen2.5:7b-instruct"
+timeout_seconds = 600
+num_ctx = 16384
+temperature = 0.0
+
+[llm]
+max_input_chars = 24000
+max_response_bytes = 100000
+
+[validator]
+summary_max_chars = 900
+max_findings = 8
+finding_max_chars = 300
+max_suggested_blocks = 10
+reason_max_chars = 200
+
+[telegram]
+env_file = "/etc/secdigest/telegram.env"
+token_var = "TELEGRAM_BOT_TOKEN"
+chat_id_var = "TELEGRAM_CHAT_ID"
+prefix = "[SECDIGEST]"

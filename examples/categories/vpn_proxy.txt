@@ -1,0 +1,2 @@
+# SYNTHETIC example (wildcard ok)
+*.vpn-bypass.example
